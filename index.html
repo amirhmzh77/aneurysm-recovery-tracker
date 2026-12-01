@@ -206,12 +206,14 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 var days=load('rt_days',{}), weeks=load('rt_weeks',{}), cfg=load('rt_cfg',{clinic:'',bplimit:''}), qs=load('rt_q',{});
 var DATES_DEFAULT=[
  {id:'neuro',label:'Neurosurgery review (1:45 pm)',date:'2027-01-06'},
+ {id:'ot',label:'Occupational therapy / physiotherapy',date:'2026-12-07'},
  {id:'eye',label:'Eye (ophthalmology) follow-up',date:''},
  {id:'scan',label:'Follow-up scan (CT / CTA / MRA)',date:''},
  {id:'shunt',label:'Shunt check',date:''},
  {id:'eye3',label:'Eye recovery reassessment: 3 months',date:''},
  {id:'eye6',label:'Eye recovery reassessment: 6 months',date:''}];
 var dates=load('rt_dates',DATES_DEFAULT);
+DATES_DEFAULT.forEach(function(d){if(!dates.some(function(x){return x.id===d.id})){dates.push({id:d.id,label:d.label,date:d.date})}});
 var QS=[
  ['bp','Blood pressure target range from the doctor'],
  ['meds','How long to take anti-seizure and BP medicines'],
