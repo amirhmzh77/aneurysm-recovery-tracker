@@ -82,6 +82,7 @@ td.f{color:#c0392b;font-weight:700}
   <!-- TODAY -->
   <section id="tab-today">
     <div class="datebar"><button id="prev">‹</button><div id="dlabel"></div><button id="next">›</button></div>
+    <button class="btn" id="gotoday" style="margin:-2px 0 12px;display:none">Go to today</button>
     <div class="card">
       <h2>Checks <span id="count" class="small"></span></h2>
       <div class="prog"><i id="bar"></i></div>
@@ -118,6 +119,7 @@ td.f{color:#c0392b;font-weight:700}
   <!-- WEEKLY -->
   <section id="tab-week" class="hide">
     <div class="datebar"><button id="wprev">‹</button><div id="wlabel"></div><button id="wnext">›</button></div>
+    <button class="btn" id="gothisweek" style="margin:-2px 0 12px;display:none">Go to this week</button>
     <div class="card"><h2>Compared with last week</h2><div id="wseg"></div></div>
     <div class="card">
       <h2>Eye &amp; body</h2>
@@ -349,6 +351,7 @@ function renderDay(){
   var t=parse(cur),today=fmt(new Date());
   $('#dlabel').innerHTML=t.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'})+(cur===today?'<div class="small">Today</div>':'');
   $('#next').style.visibility=cur>=today?'hidden':'visible';
+  $('#gotoday').style.display=cur===today?'none':'block';
   renderChecks();renderBP();renderGut();renderEye();renderHA();bindInputs();renderAlerts();
 }
 $('#prev').onclick=function(){var d=parse(cur);d.setDate(d.getDate()-1);cur=fmt(d);renderDay()};
@@ -364,6 +367,7 @@ function renderWeek(){
   var W=wdata(),t=parse(wk),e=new Date(t);e.setDate(e.getDate()+6);
   $('#wlabel').innerHTML='Week of '+t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' – '+e.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(wk===monday(new Date())?'<div class="small">This week</div>':'');
   $('#wnext').style.visibility=wk>=monday(new Date())?'hidden':'visible';
+  $('#gothisweek').style.display=wk===monday(new Date())?'none':'block';
   var el=$('#wseg');el.innerHTML='';
   WSEG.forEach(function(s){
     var r=document.createElement('div');r.className='row';r.innerHTML='<label class="t">'+s[1]+'</label>';
@@ -437,6 +441,14 @@ document.querySelectorAll('nav button').forEach(function(b){b.onclick=function()
   if(b.dataset.t==='hist')renderHist();if(b.dataset.t==='week')renderWeek();if(b.dataset.t==='dates')renderDates();
   window.scrollTo(0,0)}});
 function renderAll(){renderDay();renderWeek();renderDates();renderHist();updClinic()}
+function goToday(){cur=fmt(new Date());renderDay();window.scrollTo(0,0)}
+$('#gotoday').onclick=goToday;
+$('#dlabel').onclick=goToday;$('#dlabel').style.cursor='pointer';
+$('#gothisweek').onclick=function(){wk=monday(new Date());renderWeek();window.scrollTo(0,0)};
+var lastToday=fmt(new Date());
+function checkNewDay(){var t=fmt(new Date());if(t===lastToday)return;var oldMon=monday(parse(lastToday));if(cur===lastToday)cur=t;if(wk===oldMon)wk=monday(new Date());lastToday=t;renderAll()}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)checkNewDay()});
+window.addEventListener('focus',checkNewDay);
 renderAll();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
