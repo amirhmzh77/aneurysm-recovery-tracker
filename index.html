@@ -238,7 +238,7 @@ function day(){return days[cur]||(days[cur]={})}
 
 // segmented critical checks: ok / problem
 var SEGS=[];
-var TICKS=[['walkam','Walked this morning'],['walkev','Walked this evening'],['walk','Walking steady']];
+var TICKS=[['walkam','Walked this morning'],['walkev','Walked this evening'],['walk','Walking steady'],['lift','Lifted 1 kg weight (light, easy pace)']];
 
 function seg(opts,val,cb,id){
   var d=document.createElement('div');d.className='seg';
@@ -494,7 +494,7 @@ function summary(){
   var s='Recovery summary (last 14 days)\n\n';
   lastDays(14).reverse().forEach(function(r){var D=r[1];if(!Object.keys(D).length)return;
     s+=r[0]+': BP morning/afternoon/night '+bpTxt(D)+', pulse '+(pulseOf(D)||'-')+', temp '+(D.temp||'-')+', headache morning/afternoon/evening '+(hmax(D)<0?'-':haOf(D).join(' · '))+' (/10), sleep '+(D.sleep||'-')+'h';
-    var bits=[];bits.push('walks: '+(D.walkam==='1'?'morning':'no morning')+', '+(D.walkev==='1'?'evening':'no evening'));if(enAvg(D)!==null)bits.push('energy '+enOf(D).join('/')+' (/10)');if(D.tired&&D.tired!=='no')bits.push('tired after activity: '+D.tired);if(D.lid)bits.push('right eyelid '+LIDL[D.lid]+' open');if(D.close==='no')bits.push('cannot close eye fully');if(D.nausea&&D.nausea!=='none')bits.push('nausea '+D.nausea);if(D.vomit&&D.vomit!=='0')bits.push('vomited '+D.vomit);if(D.droop)bits.push('droop '+D.droop);if(D.dbl==='yes')bits.push('double vision');if(D.pupil==='larger')bits.push('right pupil larger');
+    var bits=[];bits.push('walks: '+(D.walkam==='1'?'morning':'no morning')+', '+(D.walkev==='1'?'evening':'no evening')+(D.lift==='1'?', 1 kg weights done':''));if(enAvg(D)!==null)bits.push('energy '+enOf(D).join('/')+' (/10)');if(D.tired&&D.tired!=='no')bits.push('tired after activity: '+D.tired);if(D.lid)bits.push('right eyelid '+LIDL[D.lid]+' open');if(D.close==='no')bits.push('cannot close eye fully');if(D.nausea&&D.nausea!=='none')bits.push('nausea '+D.nausea);if(D.vomit&&D.vomit!=='0')bits.push('vomited '+D.vomit);if(D.droop)bits.push('droop '+D.droop);if(D.dbl==='yes')bits.push('double vision');if(D.pupil==='larger')bits.push('right pupil larger');
     SEGS.forEach(function(x){if(D[x[0]]==='bad')bits.push('problem: '+x[1])});
     if(bits.length)s+=' ['+bits.join(', ')+']';if(D.notes)s+=' Note: '+D.notes;s+='\n'});
   var ks=Object.keys(weeks).sort().slice(-2);
