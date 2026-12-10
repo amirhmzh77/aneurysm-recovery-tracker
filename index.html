@@ -237,8 +237,8 @@ var cur=fmt(new Date());
 function day(){return days[cur]||(days[cur]={})}
 
 // segmented critical checks: ok / problem
-var SEGS=[['alert','Awake normally, easy to wake'],['face','Smile even on both sides'],['arms','Both arms raise equally'],['speech','Speech clear, makes sense'],['orient','Knows day, place, people']];
-var TICKS=[['meds','All medicines taken'],['walkam','Walked this morning'],['walkev','Walked this evening'],['walk','Walking steady'],['wound','Wounds clean: scalp, shunt path, belly'],['eat','Eating and drinking OK'],['drops','Eye drops / eye care done']];
+var SEGS=[];
+var TICKS=[['walkam','Walked this morning'],['walkev','Walked this evening'],['walk','Walking steady']];
 
 function seg(opts,val,cb,id){
   var d=document.createElement('div');d.className='seg';
