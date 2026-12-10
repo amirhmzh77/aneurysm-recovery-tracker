@@ -89,6 +89,14 @@ td.f{color:#c0392b;font-weight:700}
       <div id="checks"></div>
     </div>
     <div class="card">
+      <h2>Energy</h2>
+      <div id="energy"></div>
+    </div>
+    <div class="card">
+      <h2>Right eye</h2>
+      <div id="eye"></div>
+    </div>
+    <div class="card">
       <h2>Blood pressure</h2>
       <div id="bp"></div>
       <p class="small">Sit quietly for 5 minutes first. Take the reading, then record it under the time of day.</p>
@@ -107,10 +115,6 @@ td.f{color:#c0392b;font-weight:700}
       <div id="gut"></div>
     </div>
     <div class="card">
-      <h2>Right eye</h2>
-      <div id="eye"></div>
-    </div>
-    <div class="card">
       <h2>Notes</h2>
       <textarea id="notes" placeholder="Anything new or unusual today"></textarea>
     </div>
@@ -120,7 +124,7 @@ td.f{color:#c0392b;font-weight:700}
   <section id="tab-week" class="hide">
     <div class="datebar"><button id="wprev">‹</button><div id="wlabel"></div><button id="wnext">›</button></div>
     <button class="btn" id="gothisweek" style="margin:-2px 0 12px;display:none">Go to this week</button>
-    <div class="card"><h2>Compared with last week</h2><div id="wseg"></div></div>
+    <div class="card"><h2>Compared with last week</h2><div id="wsum" class="small" style="margin-bottom:8px"></div><div id="wseg"></div></div>
     <div class="card">
       <h2>Eye &amp; body</h2>
       <div class="field"><label>Right eyelid opening</label>
@@ -148,6 +152,8 @@ td.f{color:#c0392b;font-weight:700}
 
   <!-- HISTORY -->
   <section id="tab-hist" class="hide">
+    <div class="card"><h2>Energy and eye trends</h2><div id="trends"></div></div>
+    <div class="card"><h2>Energy and right eye, last 14 days</h2><div id="hist2"></div></div>
     <div class="card"><h2>Last 14 days</h2><div id="hist"></div>
       <button class="btn" id="copy">Copy summary for the doctor</button>
       <button class="btn sec" id="wipe">Erase all data on this phone</button></div>
@@ -261,9 +267,35 @@ function renderChecks(){
   $('#count').textContent='· '+done+'/'+total;
   $('#bar').style.width=(done/total*100)+'%';
 }
+var ENS=[['am','Morning'],['pm','Afternoon'],['ev','Evening']];
+var LIDL={'1':'¼','2':'½','3':'¾','4':'Full'};
+function enOf(D){var e=D.en||{};return ENS.map(function(x){return e[x[0]]!==undefined&&e[x[0]]!==''?e[x[0]]:'–'})}
+function enAvg(D){var v=enOf(D).filter(function(x){return x!=='–'}).map(Number);return v.length?v.reduce(function(a,b){return a+b},0)/v.length:null}
+function renderEnergy(){
+  var el=$('#energy');el.innerHTML='';var D=day();D.en=D.en||{};
+  var lab=document.createElement('div');lab.className='small';lab.textContent='Energy level: 0 = exhausted, 10 = full energy';el.appendChild(lab);
+  ENS.forEach(function(x){
+    var w=document.createElement('div');w.style.marginTop='8px';
+    w.innerHTML='<div class="small" style="margin-bottom:4px"><b>'+x[1]+'</b></div>';
+    var row=document.createElement('div');row.className='ha';
+    for(var i=0;i<=10;i++){(function(i){
+      var b=document.createElement('button');b.textContent=i;
+      if(D.en[x[0]]===String(i))b.className='on';
+      b.onclick=function(){vib();D.en[x[0]]=D.en[x[0]]===String(i)?'':String(i);persist();renderEnergy();renderAlerts()};
+      row.appendChild(b)})(i)}
+    w.appendChild(row);el.appendChild(w)});
+  var rows=[['Tired after walks or activity','tired',[['No','no'],['A little','little','warn'],['Very','very','warn']]],
+            ['Sleep quality','sleepq',[['Good','good'],['Fair','fair','warn'],['Poor','poor','warn']]],
+            ['Mood today','moodd',[['Good','good'],['OK','ok'],['Low','low','warn']]]];
+  rows.forEach(function(x){
+    var r=document.createElement('div');r.className='row';
+    r.innerHTML='<label class="t">'+x[0]+'</label>';
+    r.appendChild(seg(x[2],D[x[1]],function(v){D[x[1]]=v;persist();renderEnergy();renderAlerts()}));
+    el.appendChild(r)});
+}
 function renderEye(){
   var el=$('#eye');el.innerHTML='';var D=day();
-  var rows=[['Lid droop vs yesterday','droop',[['Better','better'],['Same','same','warn'],['Worse','worse','bad']]],
+  var rows=[['Right eyelid opening today','lid',[['¼','1'],['½','2'],['¾','3'],['Full','4']]],['Can close the eye fully','close',[['Yes','yes'],['Not fully','no','warn']]],['Lid droop vs yesterday','droop',[['Better','better'],['Same','same','warn'],['Worse','worse','bad']]],
             ['Double vision','dbl',[['None','none'],['Yes','yes','bad']]],
             ['Pupils (compare both)','pupil',[['Same','same'],['Right larger','larger','bad']]],
             ['Eye red, sore or dry','sore',[['No','no'],['Yes','yes','warn']]]];
@@ -324,7 +356,7 @@ function bindInputs(){
 }
 function persist(){save('rt_days',days)}
 function dayAlerts(D){
-  var red=[],amb=[];
+  var red=[],amb=[],info=[];
   var bad=SEGS.filter(function(s){return D[s[0]]==='bad'}).map(function(s){return s[1]});
   if(bad.length)red.push('Problem flagged: '+bad.join('; ')+'. These can be stroke or brain-pressure signs. Call 999.');
   if(D.pupil==='larger')red.push('Right pupil larger than left. If this is new, treat it as urgent: call 999 or go to emergency.');
@@ -340,11 +372,15 @@ function dayAlerts(D){
   BPS.forEach(function(x){var r=b[x[0]];if(!r||!r.s)return;var sy=+r.s,di=+r.d;
     if(sy>=180||di>=120)red.push('Very high BP at '+x[1].toLowerCase()+' ('+r.s+'/'+r.d+'). Sit quietly 5 minutes and recheck. If still 180/120 or higher, or she has a headache, vomiting, drowsiness, weakness or speech trouble, go to emergency.');
     else if(lim&&sy>lim)amb.push('BP top number '+r.s+' ('+x[1].toLowerCase()+') is above your limit of '+lim+'. Recheck after 5 minutes of rest; call the team if it stays high.')});
-  return {red:red,amb:amb};
+  var ea=enAvg(D);
+  if(ea!==null&&ea<=2&&D.tired==='very')info.push('Very low energy and very tired after activity today. Rest and pace the day. If this continues for several days, or she is hard to wake, tell the doctor.');
+  if(D.close==='no')info.push('The right eye is not closing fully. Use eye drops or ointment as advised and ask the eye clinic about night care.');
+  return {red:red,amb:amb,info:info};
 }
 function renderAlerts(){
   var a=dayAlerts(day()),el=$('#alerts');el.innerHTML='';
   a.red.forEach(function(m){el.innerHTML+='<div class="alert red"><b>URGENT</b>'+esc(m)+' <a href="tel:999">Call 999</a></div>'});
+  (a.info||[]).forEach(function(m){el.innerHTML+='<div class="alert amber"><b>Note</b>'+esc(m)+'</div>'});
   a.amb.forEach(function(m){el.innerHTML+='<div class="alert amber"><b>Call the team</b>'+esc(m)+(cfg.clinic?' <a href="tel:'+esc(cfg.clinic)+'">Call clinic</a>':'')+'</div>'});
 }
 function renderDay(){
@@ -352,7 +388,7 @@ function renderDay(){
   $('#dlabel').innerHTML=t.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric'})+(cur===today?'<div class="small">Today</div>':'');
   $('#next').style.visibility=cur>=today?'hidden':'visible';
   $('#gotoday').style.display=cur===today?'none':'block';
-  renderChecks();renderBP();renderGut();renderEye();renderHA();bindInputs();renderAlerts();
+  renderChecks();renderBP();renderGut();renderEnergy();renderEye();renderHA();bindInputs();renderAlerts();
 }
 $('#prev').onclick=function(){var d=parse(cur);d.setDate(d.getDate()-1);cur=fmt(d);renderDay()};
 $('#next').onclick=function(){var d=parse(cur);d.setDate(d.getDate()+1);if(fmt(d)<=fmt(new Date())){cur=fmt(d);renderDay()}};
@@ -363,6 +399,18 @@ var wk=monday(new Date());
 function wdata(){return weeks[wk]||(weeks[wk]={})}
 var WSEG=[['energy','Energy and stamina'],['walkdist','Walking distance'],['self','Self-care (wash, dress, eat)'],['mem','Memory and focus'],['mood','Mood'],['hatrend','Headaches']];
 function wpersist(){save('rt_weeks',weeks)}
+function weekStats(mon){
+  var d=parse(mon),vals=[],lid='';
+  for(var i=0;i<7;i++){var D=days[fmt(d)]||{};var a=enAvg(D);if(a!==null)vals.push(a);if(D.lid)lid=D.lid;d.setDate(d.getDate()+1)}
+  return {en:vals.length?vals.reduce(function(a,b){return a+b},0)/vals.length:null,n:vals.length,lid:lid}
+}
+function weekSummary(mon){
+  var p=parse(mon);p.setDate(p.getDate()-7);
+  var a=weekStats(mon),b=weekStats(fmt(p));
+  var t='<b>Average energy:</b> '+(a.en===null?'no entries yet':a.en.toFixed(1)+'/10 ('+a.n+' day'+(a.n===1?'':'s')+')')+(b.en===null?'':' · last week '+b.en.toFixed(1)+'/10');
+  t+='<br><b>Right eyelid opening (latest entry):</b> '+(a.lid?LIDL[a.lid]:'–')+(b.lid?' · last week '+LIDL[b.lid]:'');
+  return t;
+}
 function renderWeek(){
   var W=wdata(),t=parse(wk),e=new Date(t);e.setDate(e.getDate()+6);
   $('#wlabel').innerHTML='Week of '+t.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' – '+e.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+(wk===monday(new Date())?'<div class="small">This week</div>':'');
@@ -379,6 +427,7 @@ function renderWeek(){
   var lid=$('#wlid');lid.value=W.lid||'';lid.onchange=function(){W.lid=lid.value;wpersist()};
   var kg=$('#wkg');kg.value=W.kg||'';kg.oninput=function(){W.kg=kg.value;wpersist()};
   var n=$('#wnotes');n.value=W.notes||'';n.oninput=function(){W.notes=n.value;wpersist()};
+  $('#wsum').innerHTML=weekSummary(wk);
 }
 $('#wprev').onclick=function(){var d=parse(wk);d.setDate(d.getDate()-7);wk=fmt(d);renderWeek()};
 $('#wnext').onclick=function(){var d=parse(wk);d.setDate(d.getDate()+7);if(fmt(d)<=monday(new Date())){wk=fmt(d);renderWeek()}};
@@ -414,12 +463,38 @@ function renderHist(){
     var dt=parse(r[0]).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     h+='<tr><td>'+dt+'</td><td style="font-size:11.5px">'+bpTxt(D)+'</td><td>'+(pulseOf(D)||'–')+'</td><td>'+(D.temp||'–')+'</td><td style="font-size:11.5px">'+(hmax(D)<0?'–':haOf(D).join(' · '))+'</td><td'+(f?' class="f"':'')+'>'+(has?(f||'OK'):'')+'</td></tr>'});
   $('#hist').innerHTML=h+'</table>';
+  renderHist2();renderTrends();
+}
+function renderHist2(){
+  var h='<table><tr><th>Date</th><th>Energy M·A·E</th><th>Tired after activity</th><th>Eyelid open</th><th>Closes eye</th></tr>';
+  lastDays(14).forEach(function(r){var D=r[1];
+    var dt=parse(r[0]).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    h+='<tr><td>'+dt+'</td><td style="font-size:11.5px">'+(enAvg(D)===null?'–':enOf(D).join(' · '))+'</td><td style="font-size:11.5px">'+(D.tired?({no:'No',little:'A little',very:'Very'}[D.tired]):'–')+'</td><td>'+(D.lid?LIDL[D.lid]:'–')+'</td><td>'+(D.close==='yes'?'Yes':D.close==='no'?'Not fully':'–')+'</td></tr>'});
+  $('#hist2').innerHTML=h+'</table>';
+}
+function bars(vals,max,color,l0,l1){
+  var W=300,H=70,n=vals.length,bw=W/n;
+  var s='<svg viewBox="0 0 '+W+' '+(H+14)+'" width="100%" role="img">';
+  vals.forEach(function(v,i){
+    var h=v===null?2:Math.max(3,v/max*H);
+    s+='<rect x="'+(i*bw+2)+'" y="'+(H-h)+'" width="'+(bw-4)+'" height="'+h+'" rx="2" fill="'+(v===null?'#dfe6e1':color)+'"/>'});
+  s+='<text x="0" y="'+(H+12)+'" font-size="9" fill="#5a6b62">'+l0+'</text><text x="'+W+'" y="'+(H+12)+'" font-size="9" fill="#5a6b62" text-anchor="end">'+l1+'</text></svg>';
+  return s;
+}
+function renderTrends(){
+  var ds=lastDays(14).reverse();
+  var en=ds.map(function(r){return enAvg(r[1])});
+  var lid=ds.map(function(r){return r[1].lid?+r[1].lid:null});
+  var l0=parse(ds[0][0]).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),l1='Today';
+  $('#trends').innerHTML='<div class="small"><b>Average energy per day (0 to 10)</b></div>'+bars(en,10,'#1f7a55',l0,l1)+
+    '<div class="small" style="margin-top:12px"><b>Right eyelid opening (¼, ½, ¾, full)</b></div>'+bars(lid,4,'#3b6fb6',l0,l1)+
+    '<p class="small" style="margin:8px 0 0">Grey bars are days with no entry. Slow upward steps are what recovery looks like.</p>';
 }
 function summary(){
   var s='Recovery summary (last 14 days)\n\n';
   lastDays(14).reverse().forEach(function(r){var D=r[1];if(!Object.keys(D).length)return;
     s+=r[0]+': BP morning/afternoon/night '+bpTxt(D)+', pulse '+(pulseOf(D)||'-')+', temp '+(D.temp||'-')+', headache morning/afternoon/evening '+(hmax(D)<0?'-':haOf(D).join(' · '))+' (/10), sleep '+(D.sleep||'-')+'h';
-    var bits=[];bits.push('walks: '+(D.walkam==='1'?'morning':'no morning')+', '+(D.walkev==='1'?'evening':'no evening'));if(D.nausea&&D.nausea!=='none')bits.push('nausea '+D.nausea);if(D.vomit&&D.vomit!=='0')bits.push('vomited '+D.vomit);if(D.droop)bits.push('droop '+D.droop);if(D.dbl==='yes')bits.push('double vision');if(D.pupil==='larger')bits.push('right pupil larger');
+    var bits=[];bits.push('walks: '+(D.walkam==='1'?'morning':'no morning')+', '+(D.walkev==='1'?'evening':'no evening'));if(enAvg(D)!==null)bits.push('energy '+enOf(D).join('/')+' (/10)');if(D.tired&&D.tired!=='no')bits.push('tired after activity: '+D.tired);if(D.lid)bits.push('right eyelid '+LIDL[D.lid]+' open');if(D.close==='no')bits.push('cannot close eye fully');if(D.nausea&&D.nausea!=='none')bits.push('nausea '+D.nausea);if(D.vomit&&D.vomit!=='0')bits.push('vomited '+D.vomit);if(D.droop)bits.push('droop '+D.droop);if(D.dbl==='yes')bits.push('double vision');if(D.pupil==='larger')bits.push('right pupil larger');
     SEGS.forEach(function(x){if(D[x[0]]==='bad')bits.push('problem: '+x[1])});
     if(bits.length)s+=' ['+bits.join(', ')+']';if(D.notes)s+=' Note: '+D.notes;s+='\n'});
   var ks=Object.keys(weeks).sort().slice(-2);
